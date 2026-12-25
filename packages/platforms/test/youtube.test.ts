@@ -32,12 +32,12 @@ describe('buildFormats', () => {
     f(999, 'video/mp4; codecs="avc1"', { height: 720, url: undefined, signatureCipher: 's=1' }),
   ]);
 
-  it('one per resolution, h264 preferred, vp9 into webm', () => {
+  it('keeps both containers per resolution, prefers H.264 in MP4 and pairs VP9 with Opus', () => {
     expect(formats.map((x) => x.label)).toEqual([
-      '2160p · AV1', '1080p60 · VP9', '1080p · H.264', '仅音频 · m4a', '仅音频 · mp3',
+      '2160p · AV1 · mp4', '2160p · VP9 · webm', '1080p60 · VP9 · webm', '1080p · H.264 · mp4', '仅音频 · m4a', '仅音频 · mp3',
     ]);
     expect(formats[1]).toMatchObject({ ext: 'webm', audio: { codec: 'opus' } });
-    expect(formats[2]).toMatchObject({ ext: 'mp4', video: { url: 'https://x/137' }, audio: { url: 'https://x/140' } });
+    expect(formats[3]).toMatchObject({ ext: 'mp4', video: { url: 'https://x/137' }, audio: { url: 'https://x/140' } });
   });
 
   it('parses clock strings', () => {

@@ -12,6 +12,8 @@
     "@salvia/video": "*",
     "@salvia/music": "*",
     "@salvia/anime": "*",
+    "cheerio": "^1.2.0",
+    "jsonpath-plus": "^11.1.1",
     "webtorrent": "^3.0.21"
   }
 }

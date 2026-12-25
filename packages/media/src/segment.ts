@@ -3,6 +3,7 @@ import { mkdir, open, readFile, rename, rm, stat, writeFile, type FileHandle } f
 import { dirname } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { HttpError, UA, proxiedFetch, settingNumber } from '@salvia/core';
 
 export interface DownloadOptions {
@@ -38,38 +39,55 @@ interface PartMeta {
 export async function downloadFile(url: string, dest: string, opts: DownloadOptions): Promise<number> {
   await mkdir(dirname(dest), { recursive: true });
   const headers = { 'user-agent': UA, ...opts.headers };
-  const size = opts.size ?? (await probe(url, headers, opts.signal));
+  const probeResult = opts.size === undefined ? await probe(url, headers, opts.signal) : opts.size;
+  const size = typeof probeResult === 'number' ? probeResult : undefined;
   const done = await stat(dest).then((s) => s.size, () => -1);
   if (size !== undefined && done === size) return size;
 
   const meter = new Meter(opts.onProgress, size);
   try {
-    if (size === undefined || size === 0) await single(url, dest, headers, opts.signal, meter);
-    else await ranged(url, dest, size, headers, opts, meter);
+    if (typeof probeResult !== 'number') {
+      await single(probeResult, dest, opts.signal, meter);
+    } else if (probeResult > 0) {
+      try {
+        await ranged(url, dest, probeResult, headers, opts, meter);
+      } catch (err) {
+        // A provider's size hint does not imply the server accepts Range requests.
+        if (!(err instanceof NoRange) || opts.signal.aborted) throw err;
+        meter.reset();
+        await single(await proxiedFetch(url, { headers, signal: opts.signal }), dest, opts.signal, meter);
+      }
+    } else {
+      await single(await proxiedFetch(url, { headers, signal: opts.signal }), dest, opts.signal, meter);
+    }
   } finally {
     meter.stop();
   }
-  return size ?? (await stat(dest)).size;
+  return (await stat(dest)).size;
 }
 
-/** Content length via a 1-byte Range request; undefined if the server does not do ranges. */
-async function probe(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<number | undefined> {
+class NoRange extends Error {}
+
+/** If Range is ignored the response is already the complete file, so stream it directly. */
+async function probe(url: string, headers: Record<string, string>, signal: AbortSignal): Promise<number | Response> {
   const res = await proxiedFetch(url, { headers: { ...headers, range: 'bytes=0-0' }, signal });
+  if (res.status === 200) return res;
   await res.body?.cancel();
   if (res.status === 206) {
-    const total = res.headers.get('content-range')?.split('/')[1];
-    return total && total !== '*' ? Number(total) : undefined;
+    const total = Number(res.headers.get('content-range')?.match(/^bytes 0-0\/(\d+)$/i)?.[1]);
+    if (Number.isSafeInteger(total) && total > 0) return total;
+    return proxiedFetch(url, { headers, signal });
   }
-  if (!res.ok) throw new HttpError(res.status, url);
-  return undefined;
+  throw new HttpError(res.status, url);
 }
 
-async function single(url: string, dest: string, headers: Record<string, string>, signal: AbortSignal, meter: Meter) {
-  const res = await proxiedFetch(url, { headers, signal });
-  if (!res.ok || !res.body) throw new HttpError(res.status, url);
+async function single(res: Response, dest: string, signal: AbortSignal, meter: Meter) {
+  if (res.status !== 200 || !res.body) throw new HttpError(res.status, res.url);
   const len = Number(res.headers.get('content-length'));
   if (len) meter.total = len;
   const part = `${dest}.part`;
+  // A prior partial ranged download no longer describes this stream.
+  await rm(`${part}.json`, { force: true });
   const body = Readable.fromWeb(res.body as never);
   body.on('data', (b: Buffer) => meter.add(b.length));
   await pipeline(body, createWriteStream(part), { signal });
@@ -85,6 +103,7 @@ async function ranged(
   meter: Meter,
 ) {
   const connections = opts.connections ?? (settingNumber('connections') || CONNECTIONS);
+  if (!Number.isInteger(connections) || connections < 1 || connections > 64) throw new RangeError('连接数须为 1 到 64。');
   const chunk = chunkFor(size, connections, opts.chunkSize ?? MAX_CHUNK);
   const count = Math.ceil(size / chunk);
   const urls = [url, ...(opts.mirrors ?? []).filter((m) => m && m !== url)];
@@ -96,7 +115,11 @@ async function ranged(
   try {
     const saved = JSON.parse(await readFile(metaPath, 'utf8')) as PartMeta;
     const partSize = await stat(part).then((s) => s.size, () => -1);
-    if (saved.size === size && saved.chunk === chunk && partSize >= 0) meta = saved;
+    if (saved.size === size && Number.isSafeInteger(saved.chunk) && saved.chunk > 0 && saved.chunk === chunk && partSize >= 0 && partSize <= size) {
+      saved.done = saved.done.filter((i) => i >= 0 && i < count && i * chunk + span(i) <= partSize);
+      saved.partial = Object.fromEntries(Object.entries(saved.partial ?? {}).filter(([i, n]) => +i >= 0 && +i < count && +i * chunk + n <= partSize));
+      meta = saved;
+    }
   } catch {
     // fresh start
   }
@@ -112,6 +135,7 @@ async function ranged(
 
   const fh: FileHandle = await open(part, finished.size || got.size ? 'r+' : 'w');
   let saving = Promise.resolve();
+  let saveError: unknown;
   let lastSave = 0;
   const persist = (force = false) => {
     if (!force && Date.now() - lastSave < 1000) return;
@@ -119,25 +143,40 @@ async function ranged(
     meta.done = [...finished];
     meta.partial = Object.fromEntries([...got].filter(([i]) => !finished.has(i)));
     const snapshot = JSON.stringify(meta);
-    saving = saving.then(() => writeFile(metaPath, snapshot));
+    saving = saving.then(() => writeFile(metaPath, snapshot)).catch((err) => { saveError = err; });
   };
 
-  const pending = Array.from({ length: count }, (_, i) => i).filter((i) => !finished.has(i));
+  const stop = new AbortController();
+  const signal = AbortSignal.any([opts.signal, stop.signal]);
+  let next = 0;
   const worker = async () => {
-    for (let i = pending.shift(); i !== undefined; i = pending.shift()) {
-      await fetchChunk(urls, fh, i, i * chunk, span(i), got, headers, opts.signal, meter, persist);
+    while (next < count) {
+      signal.throwIfAborted();
+      const i = next++;
+      if (finished.has(i)) continue;
+      await fetchChunk(urls, fh, i, i * chunk, span(i), got, headers, signal, meter, persist);
       finished.add(i);
       got.delete(i);
-      persist(true);
+      persist();
     }
   };
 
+  const workers = Array.from({ length: Math.min(connections, count) }, worker);
   try {
-    await Promise.all(Array.from({ length: Math.min(connections, count) }, worker));
-  } finally {
+    await Promise.all(workers);
+  } catch (err) {
+    stop.abort();
+    // Let every writer flush its last bytes before snapshotting or closing the shared file.
+    await Promise.allSettled(workers);
     persist(true);
-    await saving;
-    await fh.close();
+    throw err;
+  } finally {
+    try {
+      await saving;
+      if (saveError) throw saveError;
+    } finally {
+      await fh.close();
+    }
   }
   await rename(part, dest);
   await rm(metaPath, { force: true });
@@ -150,11 +189,12 @@ const MIN_CHUNK = 1024 * 1024;
 const WRITE_BATCH = 1024 * 1024;
 
 /**
- * Piece size: about four pieces per connection, so the last pieces finish close together, but
- * never under 1 MiB (each request has a round trip) or over the site's limit.
+ * Use 2 MiB pieces when each connection can get one. Keep smaller files parallel
+ * and limit long downloads to about four rounds, subject to the site's cap.
  */
 export function chunkFor(size: number, connections: number, max: number): number {
-  return Math.min(max, Math.max(MIN_CHUNK, Math.ceil(size / (connections * 4))));
+  const min = size >= connections * MIN_CHUNK * 2 ? MIN_CHUNK * 2 : MIN_CHUNK;
+  return Math.min(max, Math.max(min, Math.ceil(size / (connections * 4))));
 }
 
 /**
@@ -181,15 +221,25 @@ async function fetchChunk(
     try {
       const range = `bytes=${start + offset}-${start + length - 1}`;
       const res = await proxiedFetch(url, { headers: { ...headers, range }, signal });
-      if (res.status !== 206 || !res.body) throw new HttpError(res.status, url, `分段下载失败 HTTP ${res.status}`);
+      if (res.status !== 206 || !res.body) {
+        await res.body?.cancel();
+        if (res.status === 200) throw new NoRange();
+        throw new HttpError(res.status, url, `分段下载失败 HTTP ${res.status}`);
+      }
+      const responseRange = res.headers.get('content-range')?.match(/^bytes (\d+)-(\d+)\//i);
+      if (!responseRange || Number(responseRange[1]) !== start + offset || Number(responseRange[2]) !== start + length - 1) {
+        await res.body.cancel();
+        throw new Error('服务器返回的下载分段与请求不符。');
+      }
       let written = offset;
       let batch: Uint8Array[] = [];
       let batched = 0;
       const flush = async () => {
         if (!batched) return;
-        const data = batch.length === 1 ? batch[0]! : Buffer.concat(batch);
-        await fh.write(data, 0, batched, start + written);
-        written += batched;
+        // Scatter/gather avoids copying an entire batch to a second buffer.
+        const { bytesWritten } = await fh.writev(batch, start + written);
+        if (bytesWritten !== batched) throw new Error('分段写入不完整。');
+        written += bytesWritten;
         batch = [];
         batched = 0;
         got.set(i, written);
@@ -211,8 +261,8 @@ async function fetchChunk(
       if (written < length) throw new Error(`分段不完整 ${written}/${length}`);
       return;
     } catch (err) {
-      if (signal.aborted || attempt >= 3 || (err instanceof HttpError && err.status === 403 && attempt >= 1)) throw err;
-      await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+      if (signal.aborted || err instanceof NoRange || attempt >= 3 || (err instanceof HttpError && err.status === 403 && attempt >= 1)) throw err;
+      if (urls.length === 1 || attempt > 0) await delay(500 * 2 ** attempt, undefined, { signal });
     }
   }
 }
@@ -236,6 +286,11 @@ class Meter {
   add(n: number, resumed = false): void {
     this.bytes += n;
     if (resumed) this.lastBytes += n;
+  }
+
+  reset(): void {
+    this.bytes = this.lastBytes = this.speed = 0;
+    this.lastAt = Date.now();
   }
 
   private tick(): void {

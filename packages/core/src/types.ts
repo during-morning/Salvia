@@ -33,6 +33,10 @@ export interface Status {
 export interface Item {
   id: string;
   title: string;
+  /** Public permalink for consumers of search results. Never a signed media URL. */
+  url?: string;
+  external?: boolean;
+  format?: { ext: string; height?: number; audioOnly: boolean; estimatedBytes?: number };
   meta?: string;
   disabled?: boolean;
   /**

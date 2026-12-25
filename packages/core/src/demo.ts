@@ -12,7 +12,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
  */
 export const demoHandler: Handler = {
   id: 'demo',
-  kinds: ['video', 'music', 'music-search', 'novel-search'],
+  kinds: ['video', 'music', 'music-search', 'novel-search', 'video-search', 'anime-search'],
   async handle(ctx) {
     ctx.status('解析中…');
     await sleep(600, ctx.signal);
@@ -26,6 +26,7 @@ export const demoHandler: Handler = {
     ctx.items([
       ...options.map((o, i) => ({
         id: `demo${i}`,
+        format: { ext: i === 2 ? 'm4a' : 'mp4', height: [1080, 720][i], audioOnly: i === 2 },
         title: o.label,
         meta: `${o.size} MB`,
         pick: () => {
@@ -40,7 +41,7 @@ export const demoHandler: Handler = {
                 done += 1;
                 report({ progress: done / o.size, speed: 1024 * 1024 * 8 });
               }
-              return `demo/${name}.mp4`;
+              return `demo/${name}.${i === 2 ? 'm4a' : 'mp4'}`;
             },
           });
           ctx.status('已加入下载', 'ok');

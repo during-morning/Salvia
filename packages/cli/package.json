@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@salvia/core": "*",
+    "@salvia/media": "*",
     "@salvia/server": "*",
     "ink": "^8.0.0",
     "react": "^19.0.0",

@@ -153,6 +153,10 @@ export function App() {
 
   const pick = (id: string) => {
     const item = items.find((i) => i.id === id);
+    if (item?.external && item.url && /^https?:\/\//i.test(item.url)) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (item?.locked && (item.locked.site || !item.preview)) return setLogin(item);
     if (item?.preview && !detail) return openDetail(item);
     // Picking an offered "@novel …" row runs it as if typed, so show it in the box.

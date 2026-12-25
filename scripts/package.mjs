@@ -7,12 +7,15 @@
 // Everything lands in dist/release. Tools: ISCC (Inno Setup 6), pkgbuild, dpkg-deb, tar (Windows
 // 10+ has bsdtar, which also writes the .zip).
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = join(root, 'dist');
+const output = process.env.SALVIA_DIST || 'dist';
+if (!/^dist(?:-[\w.-]+)?$/.test(output)) throw new Error('SALVIA_DIST must be dist or dist-<name>');
+const dist = join(root, output);
 const out = join(dist, 'release');
 const stage = join(dist, 'stage');
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -32,6 +35,8 @@ function portable(name) {
   const dir = fresh(join(stage, name));
   copyFileSync(exe, join(dir, win ? 'salvia.exe' : 'salvia'));
   copyFileSync(join(root, 'README.md'), join(dir, 'README.md'));
+  mkdirSync(join(dir, 'docs'), { recursive: true });
+  for (const file of ['AGENT-CLI.md', 'ARCHITECTURE.md', 'SOURCES.md']) copyFileSync(join(root, 'docs', file), join(dir, 'docs', file));
   if (existsSync(join(dist, 'app.mjs.LEGAL.txt'))) copyFileSync(join(dist, 'app.mjs.LEGAL.txt'), join(dir, 'LEGAL.txt'));
   return dir;
 }
@@ -50,6 +55,11 @@ if (process.platform === 'win32') {
   // Windows' own bsdtar (writes zip); Git's GNU tar may come first on PATH and can't.
   run(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-cf', zip, '-C', stage, name]);
   made.push(zip);
+  // The release workflow generates a combined manifest for all platforms.
+  if (!process.env.GITHUB_ACTIONS) {
+    const sum = createHash('sha256').update(readFileSync(zip)).digest('hex');
+    writeFileSync(join(out, 'SHA256SUMS.txt'), `${sum}  ${name}.zip\n`);
+  }
 
   const iscc = [
     process.env.ISCC,
@@ -107,7 +117,7 @@ if (process.platform === 'win32') {
 }
 
 rmSync(stage, { recursive: true, force: true });
-console.log(`\n✓ dist/release\n${made.map((f) => `  ${f.slice(out.length + 1)}`).join('\n')}`);
+console.log(`\n✓ ${output}/release\n${made.map((f) => `  ${f.slice(out.length + 1)}`).join('\n')}`);
 
 /** Per-user install (no admin), Start menu entry, and the folder on the user's PATH while installed. */
 function innoScript(name) {
@@ -138,6 +148,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "${join(stage, name, 'salvia.exe')}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "${join(stage, name, 'README.md')}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "${join(stage, name, 'docs', '*.md')}"; DestDir: "{app}\\docs"; Flags: ignoreversion
 Source: "${join(stage, name, 'LEGAL.txt')}"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]

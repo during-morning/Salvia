@@ -5,6 +5,8 @@ export type Tone = 'idle' | 'busy' | 'ok' | 'error';
 export interface Item {
   id: string;
   title: string;
+  url?: string;
+  external?: boolean;
   meta?: string;
   disabled?: boolean;
   /** Not obtainable right now (members-only, region): hidden unless asked for; picking asks to log in. */

@@ -13,6 +13,7 @@ function enqueueDouyin(ctx: Context, f: DouyinFile, title: string, out: string):
     async run(signal, report) {
       await downloadFile(f.url, out, {
         signal,
+        connections: ctx.connections,
         headers: DOUYIN_HEADERS,
         mirrors: f.mirrors,
         size: f.size,
@@ -47,6 +48,7 @@ function showDouyinPost(ctx: Context, a: Aweme): void {
     ...video.map((f) => ({
       id: f.id,
       title: f.label,
+      format: { ext: 'mp4', audioOnly: false, estimatedBytes: f.size },
       meta: f.size ? formatBytes(f.size) : '无水印',
       pick: () => {
         enqueueDouyin(ctx, f, `${name} · ${f.label}`, join(dir, `${name}.mp4`));

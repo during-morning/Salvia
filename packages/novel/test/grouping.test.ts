@@ -21,6 +21,7 @@ describe('addToGroups', () => {
     const groups = new Map<string, Group>();
     addToGroups(groups, book('斗破苍穹', '', 'a'));
     addToGroups(groups, book('斗破苍穹', '天蚕土豆', 'b'));
+    addToGroups(groups, book('斗破苍穹', '天蚕土豆', 'b'));
     addToGroups(groups, book('斗破 苍穹', '天蚕土豆', 'c'));
     addToGroups(groups, book('斗破苍穹', '', 'd'));
     addToGroups(groups, book('斗破苍穹', '九支书竹', 'e'));

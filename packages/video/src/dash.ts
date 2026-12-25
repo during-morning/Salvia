@@ -8,6 +8,7 @@ export interface DashOptions {
   report: (p: Progress) => void;
   /** Size of each ranged request; YouTube needs < ~10MB to avoid throttling. */
   chunkSize?: number;
+  connections?: number;
 }
 
 /**
@@ -69,7 +70,7 @@ async function fetchWithBackups(
     try {
       // The other CDN mirrors carry the same file: pieces are spread over all of them.
       const mirrors = urls.filter((u) => u !== url);
-      await downloadFile(url, path, { headers, signal: opts.signal, onProgress, size: stream.size, chunkSize: opts.chunkSize, mirrors });
+      await downloadFile(url, path, { headers, signal: opts.signal, onProgress, size: stream.size, chunkSize: opts.chunkSize, connections: opts.connections, mirrors });
       return;
     } catch (err) {
       if (opts.signal.aborted) throw err;

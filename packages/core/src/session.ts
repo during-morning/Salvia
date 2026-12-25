@@ -36,6 +36,8 @@ export interface Context {
   /** Aborted when the user types something new. Long searches should stop on it. */
   readonly signal: AbortSignal;
   readonly config: Config;
+  readonly connections?: number;
+  readonly cleanNovel?: boolean;
   /** Rows picked since this input began. A streaming search stops redrawing once one is opened. */
   readonly picks: number;
   status(text: string, tone?: Tone): void;
@@ -109,6 +111,12 @@ export class Session extends EventEmitter<{ view: [View]; patch: [Set<ViewPart>]
   /** `@novel:<书源>`-style targets that aren't registered commands (book sources change at runtime). */
   private targets = new Map<string, () => ArgOption[]>();
   private pickCount = 0;
+  private downloadOptions: { directory?: string; connections?: number; cleanNovel?: boolean } = {};
+
+  /** Only this session. CLI overrides should never rewrite the user's settings. */
+  setDownloadOptions(options: Session['downloadOptions']): void {
+    this.downloadOptions = options;
+  }
   private previewController?: AbortController;
   /** Clip of the last preview shown, for play(). */
   private clip?: { title: string; clip: AudioClip };
@@ -583,7 +591,9 @@ export class Session extends EventEmitter<{ view: [View]; patch: [Set<ViewPart>]
     return {
       intent,
       signal,
-      config: loadConfig(),
+      config: this.downloadOptions.directory ? { ...loadConfig(), downloadDir: this.downloadOptions.directory } : loadConfig(),
+      connections: this.downloadOptions.connections,
+      cleanNovel: this.downloadOptions.cleanNovel,
       get picks() {
         return session.pickCount;
       },

@@ -5,6 +5,7 @@ import { cacheDir, request, type Progress } from '@salvia/core';
 import { buildEpub, buildTxt, type EpubChapter } from './export/epub.ts';
 import type { Book, Chapter } from './flow.ts';
 import { content, toc } from './remote.ts';
+import { purify } from './purify.ts';
 
 export type BookFormat = 'epub' | 'txt';
 
@@ -51,6 +52,7 @@ export async function downloadBook(
   out: string,
   signal: AbortSignal,
   report: (p: Progress) => void,
+  clean = false,
 ): Promise<string> {
   report({ progress: -1 });
   const chapters = await toc(book, signal);
@@ -108,7 +110,10 @@ export async function downloadBook(
     throw new Error(`${failed} 章获取失败（共 ${chapters.length} 章）。已成功的章节已缓存，重试会接着下载。`);
   }
 
-  const list: EpubChapter[] = chapters.map((c, i) => ({ title: c.title, text: texts[i] ?? '', isVolume: c.isVolume }));
+  const list: EpubChapter[] = chapters.map((c, i) => {
+    const text = texts[i] ?? '';
+    return { title: c.title, text: clean && text !== FAILED_TEXT ? purify(text) : text, isVolume: c.isVolume };
+  });
   await mkdir(dirname(out), { recursive: true });
   if (format === 'txt') {
     await writeFile(out, buildTxt({ title: book.name, author: book.author, intro: book.intro, chapters: list }));

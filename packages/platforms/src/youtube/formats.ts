@@ -53,8 +53,8 @@ function codecName(codec: string): string {
 }
 
 /**
- * One format per resolution: mp4 (H.264, else AV1) paired with m4a audio so the result is a plain
- * .mp4; VP9-only resolutions pair with Opus into .webm. Audio-only m4a last.
+ * Offer both containers at the same resolution when possible. Keep one candidate per
+ * container, preferring H.264 for MP4, and only list pairs with compatible audio.
  */
 export function buildFormats(adaptive: RawFormat[]): Format[] {
   const parsed = adaptive.map(parse).filter((p): p is Parsed => !!p);
@@ -66,23 +66,25 @@ export function buildFormats(adaptive: RawFormat[]): Format[] {
   const m4a = bestOf(audio.filter((a) => a.container === 'mp4'));
   const opus = bestOf(audio.filter((a) => a.container === 'webm'));
 
-  const byHeight = new Map<string, Parsed>();
+  const byFormat = new Map<string, Parsed>();
+  const resolution = (v: Parsed) => `${v.raw.height}p${(v.raw.fps ?? 30) > 30 ? v.raw.fps : ''}`;
   for (const v of parsed.filter((p) => p.raw.mimeType.startsWith('video/'))) {
-    const key = `${v.raw.height}p${(v.raw.fps ?? 30) > 30 ? v.raw.fps : ''}`;
-    const cur = byHeight.get(key);
-    if (!cur || VIDEO_RANK(v) < VIDEO_RANK(cur)) byHeight.set(key, v);
+    const key = `${resolution(v)}-${v.container}`;
+    const cur = byFormat.get(key);
+    if (!cur || VIDEO_RANK(v) < VIDEO_RANK(cur)) byFormat.set(key, v);
   }
 
-  const formats: Format[] = [...byHeight.entries()]
-    .sort(([, a], [, b]) => (b.raw.height ?? 0) - (a.raw.height ?? 0) || (b.raw.fps ?? 0) - (a.raw.fps ?? 0))
-    .flatMap(([key, v]) => {
+  const formats: Format[] = [...byFormat.values()]
+    .sort((a, b) => (b.raw.height ?? 0) - (a.raw.height ?? 0) || (b.raw.fps ?? 30) - (a.raw.fps ?? 30) || VIDEO_RANK(a) - VIDEO_RANK(b))
+    .flatMap((v) => {
+      const key = resolution(v);
       const webm = v.container === 'webm';
       const a = webm ? opus : m4a;
       if (!a) return [];
       return [
         {
           id: `${key}-${codecName(v.codec)}`,
-          label: `${key} · ${codecName(v.codec)}`,
+          label: `${key} · ${codecName(v.codec)} · ${webm ? 'webm' : 'mp4'}`,
           video: v.stream,
           audio: a.stream,
           ext: webm ? ('webm' as const) : ('mp4' as const),

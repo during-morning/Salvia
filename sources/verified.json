@@ -1,0 +1,340 @@
+[
+  {
+    "bookSourceName": "夜读集小说",
+    "bookSourceUrl": "https://www.yeduji.com",
+    "searchUrl": "/search/?q={{key}}&page={{page}}",
+    "ruleSearch": {
+      "author": "span@text",
+      "bookList": ".novel-item",
+      "bookUrl": "a@href",
+      "coverUrl": "img@data-src",
+      "intro": "p@text",
+      "name": "a@text"
+    },
+    "ruleBookInfo": {
+      "author": "p.0@text",
+      "coverUrl": ".cover.0@img@src",
+      "intro": ".desc@text",
+      "kind": "p.1@text&&p.2:3@a@text##状态：",
+      "name": "h1@text",
+      "tocUrl": "\n//div[@class='chapter-more']/a/@href"
+    },
+    "ruleToc": {
+      "chapterList": ".chapter-list@a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".content@html"
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "QQ阅读",
+    "bookSourceUrl": "https://book.qq.com",
+    "searchUrl": "https://book.qq.com/api/booksearch/query?keyWord={{key}}&pageNo={{page}}&pageSize=10",
+    "ruleSearch": {
+      "author": ".author",
+      "bookList": ".bookList[*]",
+      "bookUrl": "$.bid##(\\d+)##https://book.qq.com/book-detail/$1##",
+      "coverUrl": "",
+      "intro": ".intro",
+      "kind": ".category3Name",
+      "lastChapter": "",
+      "name": ".title",
+      "wordCount": ".totalWords"
+    },
+    "ruleBookInfo": {
+      "author": "a.author@text",
+      "coverUrl": "a.book-cover img@src",
+      "intro": "div.intro@text",
+      "kind": "a.tag@text",
+      "lastChapter": "",
+      "name": "h1@text",
+      "tocUrl": "text.目录@href",
+      "wordCount": ".book-update@span:nth-of-type(1)@text"
+    },
+    "ruleToc": {
+      "chapterList": "ul:nth-of-type(2)@li",
+      "chapterName": "span.name@text",
+      "chapterUrl": "a@href",
+      "isVip": ""
+    },
+    "ruleContent": {
+      "content": ".chapter-content@p@text",
+      "nextContentUrl": ""
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "快眼看书",
+    "bookSourceUrl": "https://www.ibotaodz.com",
+    "searchUrl": "https://www.ibotaodz.com/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "author": "class.info@tag.span.1@text",
+      "bookList": "class.librarylist@tag.li",
+      "bookUrl": "class.info@tag.span.0@tag.a@href",
+      "coverUrl": "class.pt-ll-l@tag.a@tag.img@src",
+      "lastChapter": "class.last@tag.a@text",
+      "name": "class.info@tag.span.0@tag.a@text"
+    },
+    "ruleBookInfo": {
+      "author": "class.novelinfo-l@tag.li.0@text##作者：",
+      "coverUrl": "class.novelinfo-r@tag.a@tag.img@src",
+      "intro": "class.novelintro@text##各位书友要是.*",
+      "lastChapter": "class.novelinfo-l@li@a@text",
+      "name": "class.w-left@tag.h1@text"
+    },
+    "ruleToc": {
+      "chapterList": "class.fulldir@tag.ul@tag.li@tag.a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "id.chaptercontent@textNodes"
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "潇湘书院",
+    "bookSourceUrl": "https://www.xxsy.net",
+    "searchUrl": "/search/{{key}}",
+    "ruleSearch": {
+      "author": "class.info@h4@a.1@textNodes",
+      "bookList": "class.result-list@ul@li",
+      "bookUrl": "class.info@h4@a.0@href",
+      "checkKeyWord": "重生",
+      "coverUrl": "class.book-cover@img@src",
+      "intro": "class.info@p.0@text",
+      "kind": "class.info@h4@span.1@text",
+      "name": "class.info@h4@a.0@text",
+      "wordCount": "class.number@text"
+    },
+    "ruleBookInfo": {
+      "author": "class.title@span@text##.*作者",
+      "coverUrl": "class.bookprofile@dt@div@img@src",
+      "intro": "id.book_intro@text",
+      "kind": "class.sub-cols@span.2@text",
+      "lastChapter": "class.sub-newest@p.1@a@text",
+      "name": "class.title@h1@text",
+      "tocUrl": "text.作品目录@href",
+      "wordCount": "em@text"
+    },
+    "ruleToc": {
+      "chapterList": "class.profile-main@ul@li!0",
+      "chapterName": "a@text##(第(.*)章)，##$1",
+      "chapterUrl": "a@href",
+      "isVip": "tag.em"
+    },
+    "ruleContent": {
+      "content": "html"
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "万相书城",
+    "bookSourceUrl": "https://www.wxsck.com",
+    "searchUrl": "/plus/search.php?q={{key}}",
+    "ruleSearch": {
+      "author": "td.1@text",
+      "bookList": "tbody@tr",
+      "bookUrl": "a.0@href",
+      "coverUrl": "a.0@href##(\\d+)##/uploads/cover/pic$1.jpg###",
+      "name": "a.0@text##《|》"
+    },
+    "ruleBookInfo": {
+      "author": "[property=\"og:novel:author\"]@content",
+      "coverUrl": "[property=\"og:image\"]@content",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "[property~=category|status|update_time]@content",
+      "lastChapter": "[property~=las?test_chapter_name]@content",
+      "name": "[property=\"og:novel:book_name\"]@content",
+      "tocUrl": "text.目录@href"
+    },
+    "ruleToc": {
+      "chapterList": "#all-chapter@.item@a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#cont-body@p@html",
+      "nextContentUrl": ".text-center@a.-1@href"
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "云起书院",
+    "bookSourceUrl": "https://yunqi.qq.com",
+    "searchUrl": "/search/{{key}}",
+    "ruleSearch": {
+      "author": ".author@text",
+      "bookList": ".book-list",
+      "bookUrl": "a.0@href",
+      "coverUrl": "a.0@style##background-image: url\\(|\\)",
+      "intro": ".book-intro@text",
+      "kind": ".rect.0:1@text",
+      "lastChapter": "",
+      "name": "h4@text",
+      "wordCount": ".rect.2@text"
+    },
+    "ruleBookInfo": {
+      "author": "[property=\"og:novel:author\"]@content",
+      "canReName": "",
+      "coverUrl": "[property=\"og:image\"]@content",
+      "init": "",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "[property=\"og:novel:category\"]@content",
+      "lastChapter": "[property=\"og:novel:latest_chapter_name\"]@content",
+      "name": "[property=\"og:novel:book_name\"]@content",
+      "tocUrl": "",
+      "wordCount": ".book-info__categories@span@text"
+    },
+    "ruleToc": {
+      "chapterList": ".list@a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "id.article@p@textNodes",
+      "imageStyle": "",
+      "nextContentUrl": "",
+      "replaceRegex": "",
+      "sourceRegex": "",
+      "webJs": ""
+    },
+    "bookSourceGroup": "Salvia · good"
+  },
+  {
+    "bookSourceName": "影书小说",
+    "bookSourceUrl": "https://www.yingsx.com",
+    "searchUrl": "https://www.yingsx.com/cse/search?q={{key}}&s=",
+    "ruleSearch": {
+      "author": "class.s4@text",
+      "bookList": "class.novelslist2@li!0",
+      "bookUrl": "a@href",
+      "checkKeyWord": "我的",
+      "coverUrl": "",
+      "intro": "",
+      "kind": "class.s1@text",
+      "lastChapter": "a.1@text&&class.s6@text",
+      "name": "a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "author": "id.info@p.0@text",
+      "coverUrl": "id.fmimg@img@src",
+      "intro": "id.intro@p@text",
+      "kind": "class.con_top@a.1@text",
+      "lastChapter": "id.list@a.0@text&&id.info@p.-2@text##最后更新：|..:.*",
+      "name": "id.info@h1@text",
+      "tocUrl": ""
+    },
+    "ruleToc": {
+      "chapterList": "id.list@dd!0:1:2:3:4:5:6:7:8",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href"
+    },
+    "ruleContent": {
+      "content": "id.content@html",
+      "nextContentUrl": ""
+    },
+    "bookSourceGroup": "Salvia · yiove"
+  },
+  {
+    "bookSourceName": "五二书库",
+    "bookSourceUrl": "https://www.po5.net",
+    "searchUrl": "https://www.po5.net/so/search.php?q={{key}}",
+    "ruleSearch": {
+      "author": "header@h2@h4@text##\\d+\\.\\s.*_(.*)【.*##$1",
+      "bookList": "div@.excerpt",
+      "bookUrl": "header@h2@a@href",
+      "intro": ".note@text##.*文案：　|\\(所属栏目：.*",
+      "kind": ".auth-span@.muted@a@text",
+      "name": "header@h2@h4@text##\\d+\\.\\s|_.*",
+      "wordCount": "header@h2@h4@text##\\d+\\.\\s.*_.*【(.*)】##$1"
+    },
+    "ruleBookInfo": {
+      "intro": ".article-content@p.1@text##.*文案：　"
+    },
+    "ruleToc": {
+      "chapterList": ".clearfix@.mulu@a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".article-content@p@all##目录\\s+上一页.*|Tips.*|传送门：.*",
+      "nextContentUrl": ""
+    },
+    "bookSourceGroup": "Salvia · yiove"
+  },
+  {
+    "bookSourceName": "豆花文学",
+    "bookSourceUrl": "https://www.douhuawenxue.com",
+    "searchUrl": "https://www.douhuawenxue.com/search?kd={{key}}",
+    "ruleSearch": {
+      "author": ".book_author@text##_ 著",
+      "bookList": ".book-base",
+      "bookUrl": "a.0@href",
+      "coverUrl": "img@src",
+      "intro": ".book_ct@text",
+      "kind": ".book_tag.0:1:2@text",
+      "name": "h3@a@text"
+    },
+    "ruleBookInfo": {
+      "author": "[property=\"og:novel:author\"]@content",
+      "coverUrl": "[property=\"og:image\"]@content",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "[property=\"og:novel:category\"]@content&&.book_tag.0:1:2@text",
+      "lastChapter": "[property=\"og:novel:latest_chapter_name\"]@content",
+      "name": "[property=\"og:novel:book_name\"]@content",
+      "wordCount": ".text-md@text"
+    },
+    "ruleToc": {
+      "chapterList": ".list-inline-3@.list_item@a",
+      "chapterName": "text",
+      "chapterUrl": "href##$##"
+    },
+    "ruleContent": {
+      "content": "id.J_chapterContent@p@textNodes"
+    },
+    "bookSourceGroup": "Salvia · yiove"
+  },
+  {
+    "bookSourceName": "落霞读书",
+    "bookSourceUrl": "https://luoxiadushu.com",
+    "searchUrl": "/page/{{page}}/?s={{key}}",
+    "ruleSearch": {
+      "author": "",
+      "bookList": ".cat-search-item:nth-child(n+1) > a",
+      "bookUrl": "href",
+      "checkKeyWord": "",
+      "name": "text"
+    },
+    "ruleBookInfo": {
+      "author": ".book-describe > p:nth-child(2)@text",
+      "coverUrl": "img@src",
+      "intro": ".book-describe > .describe-html:nth-child(8)@text##❀[电梯直达| 喜欢本书，可选购纸质书珍藏： ].*",
+      "kind": ".book-describe > p:nth-child(3)@text&&.book-describe > p:nth-child(4)@text&&.book-describe > p:nth-child(5)@text##.*：",
+      "lastChapter": "p:nth-child(6) > a@text",
+      "name": ".book-describe > h1@text"
+    },
+    "ruleToc": {
+      "chapterList": "#content-list@ul@li",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "isVolume": ""
+    },
+    "ruleContent": {
+      "content": "#nr1@p@textNodes",
+      "imageStyle": "",
+      "replaceRegex": "##\\n[^\\w]*落.*[霞a].*m.*\\n|落.*?霞.*m|落霞$",
+      "sourceRegex": "",
+      "title": ""
+    },
+    "bookSourceGroup": "Salvia · yiove"
+  }
+]

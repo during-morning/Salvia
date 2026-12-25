@@ -81,7 +81,7 @@ function report(view: View, opts: ScriptOptions, code: number): number {
 
 const FINAL = new Set<Task['status']>(['done', 'error', 'canceled']);
 
-function waitTasks(session: Session, mine: () => Task[], quiet: boolean): Promise<Task[]> {
+export function waitTasks(session: Session, mine: () => Task[], quiet: boolean): Promise<Task[]> {
   return new Promise((resolve) => {
     const tty = process.stderr.isTTY && !quiet;
     const tick = () => {

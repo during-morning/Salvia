@@ -15,6 +15,8 @@ import { sodaModule } from './soda/module.ts';
 import { appleModule } from './apple/module.ts';
 import { douyinModule } from './douyin/module.ts';
 import { btModule } from './bt/module.ts';
+import { animekoModule } from './animeko/module.ts';
+export { appleCatalog } from './apple/catalog.ts';
 
 /**
  * Every platform, in install order. Order matters where hosts overlap: the first matching host
@@ -37,4 +39,5 @@ export const platformModules: SalviaModule[] = [
   youtubeModule,
   douyinModule,
   btModule,
+  animekoModule,
 ];

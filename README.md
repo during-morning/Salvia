@@ -40,6 +40,8 @@ Windows PowerShell（装到 `%LOCALAPPDATA%\Programs\Salvia` 并加入 PATH）�
 irm https://raw.githubusercontent.com/during-morning/Salvia/main/install.ps1 | iex
 ```
 
+如果已在项目目录生成当前版本的 Windows 包，执行 `.\install.ps1 -Local` 即可离线安装或升级。它会在 `dist-local\release` 和 `dist\release` 中查找与 package.json 版本一致的 ZIP，校验 SHA-256 并测试启动后再替换程序。加 `-InstallDir 'D:\Apps\Salvia' -NoPath` 可指定目录并保留原 PATH。在线命令安装 GitHub 上最新的正式版本，未发布的本地改动请用 `-Local`。
+
 ### npm / bun
 
 需要 Node.js 22.13 或更新版本（推荐 24）。
@@ -74,9 +76,13 @@ bun add -g salvia
 
 ### 书源
 
-小说搜索用 [Legado（阅读）](https://github.com/gedoor/legado) 格式的书源。Salvia 只内置公有领域书源（维基文库），其他书源自己导入：
+小说搜索使用 [Legado（阅读）](https://github.com/gedoor/legado) 格式。内置中文维基文库和 10 个通过抽测的书源。[来源清单和检查方法](docs/SOURCES.md)列出了订阅地址、抽测范围和净化规则。
 
 ```
+@source presets                            查看 good、xiu2、yiove、yck 四个订阅
+@source verify                             读取四份列表并检查格式，不导入
+@source add xiu2                           导入该完整列表并订阅，可能含第三方脚本
+@setting purification on                   TXT 和 EPUB 导出时启用净化，off 关闭
 @source add https://example.com/书源.json   导入并订阅这个链接
 @source add D:\书源.json                    从本地文件导入（不订阅）
 @source update                              重新读取所有订阅：新增的导入，下架的删除
@@ -92,6 +98,31 @@ bun add -g salvia
 书源里可以有可执行脚本，只导入你信任的来源。
 
 ### 命令行脚本模式
+
+从 0.1.2 起，脚本和 AI Agent 可以直接使用以下命令。命令名支持 `-search`、`search` 和 `--search` 三种写法。PowerShell 里请给含有 `&` 的链接加引号。
+
+```powershell
+salvia -platforms --json
+salvia -search youtube "Blender 入门" --limit 5 --json
+salvia -search animeko "葬送的芙莉莲" --limit 5 --json
+salvia -formats youtube "<视频链接或编号>" --json
+salvia -download youtube "<视频链接或编号>" --quality 1080p --format mp4 --output "D:\Videos" --connections 16 --json
+salvia -download bilibili "<BV 号>" --format best
+salvia -search novel "西游记" --json
+salvia -download novel "西游记" --index 1 --format epub --clean
+salvia -search apple "Bach" --country us --json
+salvia -download apple "<歌曲或专辑链接>" --format json --output ".\Catalog" --json
+salvia -download apple --local "D:\Music\recording.m4a" --format mp3 --output ".\Exports"
+```
+
+- 用 `-formats` 查看当前链接允许的格式。视频按实际可用的 MP4、WebM 和音频格式列出，也可把返回的完整格式 ID 传给 `--format`。指定画质时严格匹配，不自动降级。未指定则选最佳视频。合集先列出条目，再用 `--index N` 选一项，序号从 1 开始。
+- `--connections` 指定每个视频流的分片并发数（1–32）。`--output` 指定本次保存目录。这两个参数都不修改全局设置。
+- 可直接获取的视频会立即下载。需要登录时，B站、抖音等支持浏览器登录的平台会提示用户操作。添加 `--login` 后，遇到登录要求时打开登录页，完成后重试一次。人机验证、付费和会员权限仍需在平台处理。
+- `@animeko` 列出内置的 Animeko 数据源。`@anime:animeko 关键词` 聚合搜索，`@anime:animeko:2k-dongman 关键词` 指定单站。网页中点击结果打开来源页面，CLI 的 `url` 返回页面地址。
+- Apple Music 使用[公开目录接口](https://performance-partners.apple.com/search-api)查询曲目和官方链接。导出的 JSON 仅包含曲目信息。可将已有的无 DRM 本地音频复制或转为 MP3、M4A、FLAC、Opus、Ogg，不会覆盖同名文件。不提供受保护订阅音频的提取。
+- 新命令使用 `--json` 时，标准输出为单个 JSON 对象，包含 `ok`、`command`、`code`、`message`、`items`、`tasks`、`files`、`demo`。退出码 0 表示成功，1 表示执行失败，2 表示参数或选项错误。请以 `files` 为实际产出，模拟下载时它为空。详见 [Agent 调用示例](docs/AGENT-CLI.md)。
+
+原有的交互命令和 `--pick` 脚本仍可使用：
 
 ```sh
 salvia @music 晴天 --pick 1               # 搜索并下载第一个结果
@@ -110,8 +141,8 @@ PowerShell 会把 `@xxx` 当成自己的语法，要加引号：`salvia '@music 
 
 - **视频**：B站（含番剧、合集、收藏夹、UP 主空间、音频）、YouTube（含频道、播放列表）、抖音（需登录）
 - **音乐**：网易云、QQ音乐、酷狗、酷我、咪咕、千千、5sing、Jamendo、JOOX、汽水音乐、Apple Music、Spotify（仅元数据，音频从其他平台匹配）
-- **番剧**：Bangumi（资料）、B站正版、动漫花园 / Mikan / ACG.RIP（BT）
-- **小说**：Legado（阅读）格式书源；内置维基文库（公有领域）书源，其他书源用 `@source add` 导入
+- **番剧**：Bangumi、B站、Animeko 来源搜索、动漫花园 / Mikan / ACG.RIP（BT）
+- **小说**：Legado 书源、订阅检查、可选的正文净化和 TXT / EPUB 导出
 
 部分平台在中国大陆以外访问受限，可以用 `@proxy` 为该网站指定代理。
 
@@ -124,6 +155,7 @@ npm install
 npm run cli             # 直接运行终端界面（tsx）
 npm run dev             # 网页版开发模式（Vite + 后端）
 npm test                # 测试
+npm run bench:download  # 本地测试下载，校验每次写入结果
 npm run build           # 单文件可执行程序 → dist/salvia(.exe)
 node scripts/package.mjs           # 当前系统的安装包 → dist/release
 node scripts/build.mjs --npm       # npm 包 → dist/npm

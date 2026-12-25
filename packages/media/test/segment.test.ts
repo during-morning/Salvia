@@ -11,11 +11,13 @@ let base = '';
 let served = 0;
 let failNext = 0;
 let slow = false;
+let wholeRequests = 0;
 
 beforeAll(async () => {
   server = createServer((req, res) => {
     const range = req.headers.range?.match(/bytes=(\d+)-(\d+)/);
     if (req.url === '/norange' || !range) {
+      wholeRequests++;
       res.writeHead(200, { 'content-length': DATA.length });
       return res.end(DATA);
     }
@@ -61,8 +63,23 @@ describe('downloadFile', () => {
 
   it('falls back to a single stream without range support', async () => {
     const out = join(dir(), 'b.bin');
+    wholeRequests = 0;
     await downloadFile(`${base}/norange`, out, { signal: new AbortController().signal });
+    expect(wholeRequests).toBe(1);
     expect(readFileSync(out).equals(DATA)).toBe(true);
+  });
+
+  it('recovers when a known-size stream ignores Range', async () => {
+    const out = join(dir(), 'known.bin');
+    await downloadFile(`${base}/norange`, out, { size: DATA.length, signal: AbortSignal.timeout(5000) });
+    expect(readFileSync(out).equals(DATA)).toBe(true);
+    expect(existsSync(out + '.part.json')).toBe(false);
+  });
+
+  it('never renames an empty file when given an invalid connection count', async () => {
+    const out = join(dir(), 'bad.bin');
+    await expect(downloadFile(`${base}/file`, out, { size: DATA.length, connections: 0, signal: AbortSignal.timeout(5000) })).rejects.toThrow(RangeError);
+    expect(existsSync(out)).toBe(false);
   });
 
   it('retries failed chunks', async () => {
@@ -95,6 +112,7 @@ describe('chunkFor', () => {
   it('about four pieces per connection, at least 1 MiB, at most the limit', () => {
     const MB = 1024 * 1024;
     expect(chunkFor(27 * MB, 16, 10 * MB)).toBe(MB); // small files still spread over connections
+    expect(chunkFor(32 * MB, 16, 10 * MB)).toBe(2 * MB);
     expect(chunkFor(640 * MB, 16, 10 * MB)).toBe(10 * MB);
     expect(chunkFor(200 * MB, 16, 9 * MB)).toBe(Math.ceil((200 * MB) / 64));
     expect(chunkFor(300_000, 2, 100_000)).toBe(100_000); // the caller's limit wins

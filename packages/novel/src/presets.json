@@ -1,0 +1,18 @@
+[
+  {
+    "id": "good",
+    "url": "https://raw.githubusercontent.com/shidahuilang/shuyuan-bak/main/good.json"
+  },
+  {
+    "id": "xiu2",
+    "url": "https://bitbucket.org/xiu2/yuedu/raw/master/shuyuan"
+  },
+  {
+    "id": "yiove",
+    "url": "https://raw.githubusercontent.com/liufuyou/read/main/sources/yiove-novel.json"
+  },
+  {
+    "id": "yck",
+    "url": "https://raw.githubusercontent.com/liufuyou/read/main/sources/yck-novel.json"
+  }
+]

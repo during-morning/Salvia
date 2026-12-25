@@ -55,6 +55,7 @@ export const videoSearchHandler: Handler = {
       ctx.items(
         hits.map((h) => ({
           id: key(h),
+          url: h.source.link?.(h.id),
           title: h.title,
           meta: [h.channel, h.duration ? formatDuration(h.duration) : '', many ? h.source.name : ''].filter(Boolean).join(' · '),
           cells: [h.title, h.channel, h.duration ? formatDuration(h.duration) : '', h.source.name],

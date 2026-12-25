@@ -1,0 +1,249 @@
+[
+  {
+    "id": "xifan-dongman",
+    "name": "稀饭动漫",
+    "tier": 0,
+    "mode": "indexed",
+    "url": "https://dm1.xfdm.pro/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": "body > .box-width .search-box .thumb-content > .thumb-txt",
+    "links": "body > .box-width .search-box .thumb-menu > a"
+  },
+  {
+    "id": "girigiri-ai-dongman",
+    "name": "girigiri愛動漫",
+    "tier": 0,
+    "mode": "json-path-indexed",
+    "url": "https://m3u8.girigirilove.com/api.php/Vod/get_list?offset=0&limit=24&vod_name={keyword}",
+    "base": "https://bg.girigirilove.com",
+    "names": "$.info.rows[*].vod_name",
+    "links": "$.info.rows[*].vod_id",
+    "template": "/GV{value}/"
+  },
+  {
+    "id": "2k-dongman",
+    "name": "2k动漫",
+    "tier": 1,
+    "mode": "json-path-indexed",
+    "url": "https://www.mutefun.tv/index.php/ajax/suggest?mid=1&wd={keyword}",
+    "firstWord": true,
+    "names": "$.list[*]['name']",
+    "links": "$.list[*]['id']",
+    "template": "/voddetail/{value}.html"
+  },
+  {
+    "id": "dida-yingshi",
+    "name": "嘀嗒影视",
+    "tier": 1,
+    "mode": "a",
+    "url": "https://www.didahd.xyz/search/-------------.html?wd={keyword}&submit=",
+    "firstWord": true,
+    "names": ".myui-vodlist__media h4 > a"
+  },
+  {
+    "id": "ciyuan-fangzhou",
+    "name": "次元方舟",
+    "tier": 2,
+    "mode": "json-path-indexed",
+    "url": "https://www.qkacg.top/index.php/ajax/suggest?mid=1&wd={keyword}&limit=10",
+    "base": "https://www.qkacg.top",
+    "firstWord": true,
+    "names": "$.list[*].name",
+    "links": "$.list[*].id",
+    "template": "/pages/{value}.html"
+  },
+  {
+    "id": "mifun",
+    "name": "MiFun",
+    "tier": 2,
+    "mode": "a",
+    "url": "https://ios.mifun.org/vodsearch/?wd={keyword}",
+    "firstWord": true,
+    "names": ".hl-item-content > .hl-item-title > a"
+  },
+  {
+    "id": "qisefan",
+    "name": "七色番",
+    "tier": 2,
+    "mode": "indexed",
+    "url": "https://www.7sefun.top/vodsearch/-------------.html?wd={keyword}",
+    "firstWord": true,
+    "names": ".videos > .video .video-by",
+    "links": ".videos > .video a.video-wrapper"
+  },
+  {
+    "id": "lumanman",
+    "name": "路漫漫",
+    "tier": 2,
+    "mode": "json-path-indexed",
+    "url": "https://www.lmm21.com/index.php/ajax/suggest.html?mid=1&wd={keyword}",
+    "base": "https://www.lmm21.com",
+    "firstWord": true,
+    "names": "$.list[*].name",
+    "links": "$.list[*].id",
+    "template": "/index.php/vod/detail/id/{value}.html"
+  },
+  {
+    "id": "jibi-dongman",
+    "name": "叽哔动漫",
+    "tier": 3,
+    "mode": "a",
+    "url": "https://www.jibi.cc/index.php/vod/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": "div.module-card-item-title > a"
+  },
+  {
+    "id": "e-acg",
+    "name": "E-ACG",
+    "tier": 3,
+    "mode": "a",
+    "url": "https://www.eacg1.com/vodsearch/-------------.html?wd={keyword}",
+    "firstWord": true,
+    "names": "body > div.fed-main-info.fed-min-width > div > div > dl > dd.fed-deta-content > h1 a"
+  },
+  {
+    "id": "senzhiwu-dongman",
+    "name": "森之屋动漫",
+    "tier": 3,
+    "mode": "a",
+    "url": "https://senfun.in/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": "div.module-card-item-title > a"
+  },
+  {
+    "id": "qukanba",
+    "name": "去看吧",
+    "tier": 3,
+    "mode": "a",
+    "url": "https://11kt.net/index.php/vod/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": ".fed-part-eone.fed-font-xvi a"
+  },
+  {
+    "id": "anime7",
+    "name": "Anime7",
+    "tier": 3,
+    "mode": "json-path-indexed",
+    "url": "https://anime7.top/index.php/ajax/suggest?mid=1&wd={keyword}",
+    "firstWord": true,
+    "names": "$.list[*]['name']",
+    "links": "$.list[*]['id']",
+    "template": "/vod-detail/{value}/"
+  },
+  {
+    "id": "dongman-gongheguo",
+    "name": "动漫共和国",
+    "tier": 3,
+    "mode": "a",
+    "url": "https://www.dmghg1.com/index.php/vod/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": ".module-card-item-title > a"
+  },
+  {
+    "id": "haixing-dongman",
+    "name": "海星动漫",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://www.haixingdmx.com/s_all?ex=1&kw={keyword}",
+    "firstWord": false,
+    "names": "div ul li h2 > a"
+  },
+  {
+    "id": "yinghua-dongman",
+    "name": "樱花动漫",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://www.yinhuadm.xyz/vch/{keyword}.html",
+    "firstWord": true,
+    "names": ".module-card-item-title > a"
+  },
+  {
+    "id": "dilidili",
+    "name": "嘀哩嘀哩",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://dilidili.io/search?q={keyword}",
+    "firstWord": true,
+    "names": "dl h3 a[href^='/anime/']"
+  },
+  {
+    "id": "xinyouku",
+    "name": "新优酷",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://www.youknow.tv/search/-------------/?wd={keyword}",
+    "firstWord": true,
+    "names": ".module-card-item-title > a"
+  },
+  {
+    "id": "fanqie-dongman",
+    "name": "番茄动漫",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://www.fqdm.cc/index.php/vod/search.html?wd={keyword}",
+    "firstWord": true,
+    "names": "div.module-card-item-info > div.module-card-item-title > a"
+  },
+  {
+    "id": "aniwatch",
+    "name": "AniWatch",
+    "tier": 4,
+    "mode": "json-path-indexed",
+    "url": "https://www.aniwatch.top/api/animes?q={keyword}&page=1&limit=20",
+    "names": "$.data.list[*].title",
+    "links": "$.data.list[*].id",
+    "template": "https://www.aniwatch.top/anime/{value}"
+  },
+  {
+    "id": "hanime1-1080p",
+    "name": "hanime1_1080p",
+    "tier": 4,
+    "mode": "indexed",
+    "url": "https://hanime1.me/search?query={keyword}",
+    "firstWord": false,
+    "names": "#home-rows-wrapper > div.content-padding-new > div > div > div > div > a > div.title",
+    "links": "#home-rows-wrapper > div.content-padding-new > div > div > div> div > a"
+  },
+  {
+    "id": "hanime1-720p",
+    "name": "hanime1_720p",
+    "tier": 4,
+    "mode": "indexed",
+    "url": "https://hanime1.me/search?query={keyword}",
+    "firstWord": false,
+    "names": "#home-rows-wrapper > div.content-padding-new > div > div > div > div > a > div.title",
+    "links": "#home-rows-wrapper > div.content-padding-new > div > div > div> div > a"
+  },
+  {
+    "id": "yingshi-senlin",
+    "name": "影视森林",
+    "tier": 4,
+    "mode": "a",
+    "url": "http://www.hc34567.com/hcvodsearch/{keyword}----------1---.html",
+    "firstWord": false,
+    "names": ".title > a"
+  },
+  {
+    "id": "rebo-zhijia",
+    "name": "热播之家",
+    "tier": 4,
+    "mode": "a",
+    "url": "https://www.rebozj.pro/search/-------------.html?wd={keyword}&submit=",
+    "firstWord": true,
+    "names": ".stui-vodlist__box h4 > a"
+  },
+  {
+    "id": "nyaa-land",
+    "name": "nyaa.land",
+    "tier": 1,
+    "mode": "rss",
+    "url": "https://nyaa.land/?page=rss&q={keyword}&c=0_0&f=0"
+  },
+  {
+    "id": "animegarden",
+    "name": "AnimeGarden",
+    "tier": 1,
+    "mode": "rss",
+    "url": "https://garden.breadio.wiki/feed.xml?filter=[{\"type\":\"动画\",\"search\":[\"{keyword}\"]}]"
+  }
+]

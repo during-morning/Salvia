@@ -40,7 +40,9 @@ function start(): Slot[] | null {
   try {
     const { url, workerData } = workerTarget();
     return Array.from({ length: SIZE }, () => {
-      const worker = new Worker(url, { workerData, stdout: true, stderr: true });
+      // The source bin registers tsx in its own thread. A worker needs its own loader.
+      const execArgv = workerData ? undefined : ['--import', import.meta.resolve('tsx')];
+      const worker = new Worker(url, { workerData, execArgv, stdout: true, stderr: true });
       // A worker must never keep the app alive, nor write into the TUI.
       worker.unref();
       const slot: Slot = { worker, pending: new Map() };

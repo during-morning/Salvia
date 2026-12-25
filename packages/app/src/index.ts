@@ -6,6 +6,8 @@ import { novelModule } from '@salvia/novel';
 import { platformModules } from '@salvia/platforms';
 import { videoModule } from '@salvia/video';
 
+export { appleCatalog } from '@salvia/platforms';
+
 /**
  * The composition root: which modules make up Salvia. Core and media, then the platforms (their
  * order decides overlapping host rules), then the features that use what the platforms provide.
@@ -18,11 +20,11 @@ export function installAll(): void {
 }
 
 /** A session with every module available. Shared by the server, the TUI and script mode. */
-export function createSession(): Session {
+export function createSession(demo = process.env.SALVIA_DEMO === '1'): Session {
   installAll();
   const session = new Session();
   session.setPlayer(playClip);
-  if (process.env.SALVIA_DEMO === '1') session.register(demoHandler);
+  if (demo) session.register(demoHandler);
   return session;
 }
 
@@ -32,6 +34,7 @@ export function createSession(): Session {
  */
 export function prewarm(): void {
   installAll();
+  if (process.env.SALVIA_DEMO === '1') return;
   void probeAll();
   warmUp([...registry.sites.values()].flatMap((s) => s.prewarm ?? []));
   for (const warm of registry.warmers) warm();

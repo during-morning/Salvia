@@ -18,7 +18,9 @@ import * as esbuild from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // SALVIA_DIST builds elsewhere, e.g. while dist/salvia.exe is running and locked.
-const dist = process.env.SALVIA_DIST ? join(root, process.env.SALVIA_DIST) : join(root, 'dist');
+const output = process.env.SALVIA_DIST || 'dist';
+if (!/^dist(?:-[\w.-]+)?$/.test(output)) throw new Error('SALVIA_DIST must be dist or dist-<name>');
+const dist = join(root, output);
 const args = new Set(process.argv.slice(2));
 const require = createRequire(import.meta.url);
 const exeName = process.platform === 'win32' ? 'salvia.exe' : 'salvia';
@@ -86,6 +88,7 @@ if (args.has('--npm')) {
   copyFileSync(join(dist, 'app.mjs.LEGAL.txt'), join(pkgDir, 'LEGAL.txt'));
   cpSync(join(root, 'packages/web/dist'), join(pkgDir, 'web'), { recursive: true });
   cpSync(join(root, 'sources'), join(pkgDir, 'sources'), { recursive: true });
+  cpSync(join(root, 'docs'), join(pkgDir, 'docs'), { recursive: true });
   cpSync(join(root, 'README.md'), join(pkgDir, 'README.md'));
   const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const ffmpegVersion = JSON.parse(readFileSync(join(root, 'node_modules/ffmpeg-static/package.json'), 'utf8')).version;
@@ -99,7 +102,7 @@ if (args.has('--npm')) {
     bugs: rootPkg.bugs,
     type: 'module',
     bin: { salvia: 'app.mjs' },
-    files: ['app.mjs', 'web', 'sources', 'LEGAL.txt'],
+    files: ['app.mjs', 'web', 'sources', 'docs', 'LEGAL.txt'],
     // node:sqlite
     engines: { node: '>=22.13' },
     dependencies: { 'ffmpeg-static': `^${ffmpegVersion}` },

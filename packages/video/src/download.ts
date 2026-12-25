@@ -37,11 +37,11 @@ export function enqueueVideo(ctx: Context, sourceId: string, entry: Entry, choic
     host: sourceId,
     async run(signal, report) {
       const res = await resolveFresh(source, entry, signal);
-      const format = chooseFormat(res.formats, choice) ?? res.formats[0];
+      const format = chooseFormat(res.formats, choice);
       if (!format) throw new Error('没有可用的格式。');
       const out = join(ctx.config.downloadDir, `${safeName(res.title)}.${format.ext}`);
       try {
-        return await downloadFormat(res, format, out, { signal, report, chunkSize: source?.chunk });
+        return await downloadFormat(res, format, out, { signal, report, chunkSize: source?.chunk, connections: ctx.connections });
       } catch (err) {
         cache.delete(cacheKey(source, entry)); // a retry should re-resolve, URLs may have expired
         throw err;
@@ -63,6 +63,7 @@ async function showFormats(ctx: Context, sourceId: string, listing: Listing, ind
     return {
       id: `f:${f.id}`,
       title: f.label,
+      format: { ext: f.ext, height: f.height, audioOnly: !f.video, estimatedBytes: size },
       meta: size ? `约 ${formatBytes(size)}` : undefined,
       pick: () => {
         enqueueVideo(ctx, sourceId, entry, f.id, f.label, res.title);

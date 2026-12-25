@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { HttpError, getText, template, type Context, type Handler, type PickItem, type ModuleApi, type PreviewData, type SalviaModule } from '@salvia/core';
+import { HttpError, getText, settingOn, template, type Context, type Handler, type PickItem, type ModuleApi, type PreviewData, type SalviaModule } from '@salvia/core';
+import presets from './presets.json' with { type: 'json' };
+import { activeRules } from './purify.ts';
 import { downloadBook, type BookFormat } from './download.ts';
 import { githubHeaders, githubToken, isGithub, rawGithubUrl } from './github.ts';
 import type { Book } from './flow.ts';
@@ -37,6 +39,10 @@ export interface Group {
   books: Book[];
 }
 
+function addSource(g: Group, b: Book): void {
+  if (!g.books.some((book) => book.source.bookSourceUrl === b.source.bookSourceUrl)) g.books.push(b);
+}
+
 /**
  * Same book across sources → one group, keyed by title + author. A result without an author joins
  * the biggest same-titled group, and an author-less group is folded in once an author shows up.
@@ -48,17 +54,17 @@ export function addToGroups(groups: Map<string, Group>, b: Book): void {
   if (!author) {
     const target = sameTitle().find((g) => norm(g.author)) ?? groups.get(`${name}|`);
     const g = target ?? { key: `${name}|`, name: b.name, author: '', books: [] };
-    g.books.push(b);
+    addSource(g, b);
     groups.set(g.key, g);
     return;
   }
   const k = `${name}|${author}`;
   const g = groups.get(k) ?? { key: k, name: b.name, author: b.author, books: [] };
-  g.books.push(b);
+  addSource(g, b);
   groups.set(k, g);
   const orphan = groups.get(`${name}|`);
   if (orphan && orphan !== g) {
-    g.books.push(...orphan.books);
+    for (const book of orphan.books) addSource(g, book);
     groups.delete(orphan.key);
   }
 }
@@ -142,7 +148,7 @@ function enqueueBook(ctx: Context, book: Book, format: BookFormat): void {
     kind: 'novel',
     title: `${book.name} · ${format.toUpperCase()}`,
     host: new URL(book.source.bookSourceUrl).host,
-    run: (signal, report) => downloadBook(book, format, out, signal, report),
+    run: (signal, report) => downloadBook(book, format, out, signal, report, ctx.cleanNovel ?? settingOn('purification')),
   });
   ctx.status(`已加入下载：${book.name}（${format.toUpperCase()}）`, 'ok');
 }
@@ -268,11 +274,12 @@ export const novelHandler: Handler = {
   handle: searchAll,
 };
 
-async function loadSourceText(spec: string): Promise<string> {
+async function loadSourceText(spec: string, signal?: AbortSignal): Promise<string> {
   try {
     if (/^https?:\/\//i.test(spec)) {
       const url = rawGithubUrl(spec);
-      return await getText(url, { timeout: 30_000, headers: githubHeaders(url) });
+      const headers = presets.some((p) => p.url === url) ? {} : githubHeaders(url);
+      return await getText(url, { timeout: 30_000, signal, headers });
     }
     return await readFile(resolve(spec), 'utf8');
   } catch (err) {
@@ -295,9 +302,12 @@ async function updateSubscriptions(ctx: Context, subs: Subscription[]): Promise<
   const failed: string[] = [];
   for (const sub of subs) {
     try {
-      const sources = parseSources(await loadSourceText(sub.url));
+      const sources = parseSources(await loadSourceText(sub.url, ctx.signal));
+      if (ctx.signal.aborted) return;
+      if (!subscriptions().some((entry) => entry.url === sub.url && entry.updated === sub.updated)) continue;
       if (!sources.length) throw new Error('没有书源');
       const r = applySubscription(sub.url, sources);
+      names = undefined;
       count += r.count;
       removed += r.removed;
     } catch {
@@ -334,21 +344,27 @@ export const novelModule: SalviaModule = {
 
 function registerNovel(api: ModuleApi): void {
   api.handler(novelHandler);
+  api.setting({
+    key: 'purification', label: '小说导出净化', group: '下载', default: 'off',
+    options: [{ value: 'off', label: '保留原文' }, { value: 'on', label: `应用 ${activeRules} 条净化规则` }],
+  });
   // @novel:<书源名> searches one source (or a group).
   api.targets('novel', () => sourceNames().map((s) => ({ value: s.name, meta: s.group ? `书源 · ${s.group}` : '书源' })));
 
   api.command({
     name: 'source',
-    usage: '@source [add <链接或文件> | update | rm <名称、网址或订阅链接>]（Legado 书源）',
+    usage: '@source [presets | verify | add <预设、链接或文件> | update | rm <名称、网址或订阅链接>]',
     complete(args) {
       if (args.length === 1) {
         return [
           { value: 'add', meta: '导入 Legado 书源（链接会被订阅，可用 update 更新；也可以是本地 JSON 文件）' },
+          { value: 'presets', meta: '查看四个书源订阅地址' },
+          { value: 'verify', meta: '重新检查四个订阅地址和书源格式，不导入、不执行脚本' },
           { value: 'update', meta: `更新订阅的书源（${subscriptions().length} 个订阅）` },
           { value: 'rm', meta: '删除已导入的书源或订阅' },
         ];
       }
-      if (args[0] === 'add' && args.length === 2) return [{ value: '', meta: '输入书源链接，或本地 JSON 文件路径' }];
+      if (args[0] === 'add' && args.length === 2) return presets.map((p) => ({ value: p.id, meta: '订阅完整列表（可能含脚本） · ' + p.url }));
       if ((args[0] === 'rm' || args[0] === 'remove') && args.length >= 2) {
         return [
           ...subscriptions().map((s) => ({ value: s.url, meta: `订阅 · ${s.sources.length} 个书源` })),
@@ -360,10 +376,36 @@ function registerNovel(api: ModuleApi): void {
       return [];
     },
     async run([action, ...rest], ctx) {
-      const arg = rest.join(' ').trim();
+      const spec = rest.join(' ').trim();
+      const arg = presets.find((p) => p.id === spec)?.url ?? spec;
+      if (action === 'presets') {
+        ctx.items(presets.map((p) => ({ id: p.id, title: '@source add ' + p.id, meta: p.url, url: p.url })));
+        return ctx.status('完整订阅可能含第三方脚本。只添加信任的列表，@source verify 可先检查。', 'idle');
+      }
+      if (action === 'verify') {
+        const checks: PickItem[] = [];
+        for (const p of presets) {
+          if (ctx.signal.aborted) return;
+          ctx.status('检查订阅 ' + p.id);
+          try {
+            const list = parseSources(await loadSourceText(p.url, ctx.signal));
+            const usable = list.filter((s) => s.enabled !== false && !s.bookSourceType && s.searchUrl && s.ruleSearch?.name &&
+              s.ruleSearch.bookUrl && s.ruleToc?.chapterList && s.ruleToc.chapterUrl && s.ruleContent?.content).length;
+            if (!usable) throw Error('缺少可用的文本书源规则');
+            checks.push({ id: p.id, title: p.id, url: p.url, meta: `${list.length} 个书源，${usable} 个启用且核心字段齐全` });
+          } catch (err) {
+            checks.push({ id: p.id, title: p.id, disabled: true, meta: String(err) });
+          }
+          ctx.items([...checks]);
+        }
+        const ok = checks.filter((c) => !c.disabled).length;
+        return ctx.status(`${ok}/${presets.length} 个订阅通过格式检查，单站搜索请用 @check。`, ok === presets.length ? 'ok' : 'error');
+      }
       if (action === 'add' && arg) {
         ctx.status('导入书源');
-        const sources = parseSources(await loadSourceText(arg));
+        const sources = parseSources(await loadSourceText(arg, ctx.signal));
+        if (ctx.signal.aborted) return;
+        names = undefined;
         if (!sources.length) return ctx.status('没有找到书源（需要 Legado 格式的 JSON）。', 'error');
         const trust = '书源包含可执行脚本，请只导入你信任的来源。';
         if (!isLink(arg)) {
@@ -375,6 +417,7 @@ function registerNovel(api: ModuleApi): void {
       }
       if (action === 'update') return updateSubscriptions(ctx, subscriptions());
       if ((action === 'rm' || action === 'remove') && arg) {
+        names = undefined;
         const sub = removeSubscription(arg);
         if (sub !== undefined) return ctx.status(`已取消订阅，删除了它的 ${sub} 个书源。`, 'ok');
         const n = removeImported((s) => s.bookSourceName === arg || s.bookSourceUrl === arg || s.bookSourceGroup === arg);
